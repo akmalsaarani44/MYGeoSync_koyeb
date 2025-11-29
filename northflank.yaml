@@ -1,0 +1,24 @@
+version: "1.0"
+services:
+  web:
+    build: .
+    ports:
+      - 8080:8080
+    env:
+      - FLASK_APP=app.py
+      - FLASK_ENV=production
+      - SECRET_KEY=your-secret-key-here
+      - DATABASE_URL=sqlite:////data/mygeosync.db
+    volumes:
+      - data:/data
+    healthcheck:
+      http_get:
+        path: /health
+        port: 8080
+      initial_delay: 30s
+      period: 10s
+      timeout: 5s
+      retries: 3
+
+volumes:
+  data:

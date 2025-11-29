@@ -15,7 +15,7 @@ app = Flask(__name__)
 
 # Koyeb configuration
 app.config['SECRET_KEY'] = os.environ.get('SECRET_KEY', 'koyeb-mygeosync-secret-2024')
-app.config['SQLALCHEMY_DATABASE_URI'] = os.environ.get('DATABASE_URL', 'sqlite:///mygeosync.db').replace('postgres://', 'postgresql://', 1)
+app.config['SQLALCHEMY_DATABASE_URI'] = os.environ.get('DATABASE_URL', 'sqlite:////data/mygeosync.db')
 app.config['SQLALCHEMY_TRACK_MODIFICATIONS'] = False
 app.config['SQLALCHEMY_ENGINE_OPTIONS'] = {
     'pool_recycle': 300,
