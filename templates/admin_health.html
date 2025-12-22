@@ -1,0 +1,324 @@
+{% extends "base.html" %}
+
+{% block title %}System Health - Admin{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <h2 class="mb-4">System Health Dashboard</h2>
+    
+    <!-- Health Status Cards -->
+    <div class="row mb-4">
+        <div class="col-md-3">
+            <div class="card bg-{{ 'success' if db_size_mb < 500 else 'warning' }} text-white">
+                <div class="card-body">
+                    <h5 class="card-title">Database Size</h5>
+                    <h3>{{ "%.1f"|format(db_size_mb) }} MB</h3>
+                    <p class="card-text">
+                        {% if db_size_mb < 100 %}
+                        <i class="fas fa-check-circle me-1"></i>Excellent
+                        {% elif db_size_mb < 500 %}
+                        <i class="fas fa-info-circle me-1"></i>Good
+                        {% elif db_size_mb < 900 %}
+                        <i class="fas fa-exclamation-triangle me-1"></i>Warning
+                        {% else %}
+                        <i class="fas fa-times-circle me-1"></i>Critical
+                        {% endif %}
+                    </p>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card bg-info text-white">
+                <div class="card-body">
+                    <h5 class="card-title">Total Users</h5>
+                    <h3>{{ total_users }}</h3>
+                    <p class="card-text">
+                        <small>Active: {{ active_users }} ({{ "%.0f"|format((active_users/total_users*100) if total_users > 0 else 0) }}%)</small>
+                    </p>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card bg-warning text-dark">
+                <div class="card-body">
+                    <h5 class="card-title">Trial Status</h5>
+                    <h3>{{ trial_users }}</h3>
+                    <p class="card-text">
+                        <small>Trial users ({{ "%.0f"|format((trial_users/total_users*100) if total_users > 0 else 0) }}%)</small>
+                    </p>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card bg-{{ 'success' if paid_users > 0 else 'secondary' }} text-white">
+                <div class="card-body">
+                    <h5 class="card-title">Paid Users</h5>
+                    <h3>{{ paid_users }}</h3>
+                    <p class="card-text">
+                        <small>Conversion rate: {{ "%.1f"|format((paid_users/total_users*100) if total_users > 0 else 0) }}%</small>
+                    </p>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Database Health Section -->
+    <div class="row mb-4">
+        <div class="col-md-6">
+            <div class="card shadow-sm">
+                <div class="card-header bg-primary text-white">
+                    <h5 class="mb-0"><i class="fas fa-database me-2"></i>Database Health</h5>
+                </div>
+                <div class="card-body">
+                    <div class="progress mb-3" style="height: 25px;">
+                        <div class="progress-bar bg-{{ 'success' if db_size_mb < 300 else 'warning' if db_size_mb < 700 else 'danger' }}" 
+                             role="progressbar" 
+                             style="width: {{ (db_size_mb/1024*100) if db_size_mb < 1024 else 100 }}%;">
+                            {{ "%.1f"|format(db_size_mb) }} MB / 1 GB
+                        </div>
+                    </div>
+                    
+                    <div class="row text-center">
+                        <div class="col-4">
+                            <div class="p-2 border rounded">
+                                <small>Free Tier Limit</small>
+                                <h5 class="mt-1">1 GB</h5>
+                            </div>
+                        </div>
+                        <div class="col-4">
+                            <div class="p-2 border rounded">
+                                <small>Current Usage</small>
+                                <h5 class="mt-1">{{ "%.1f"|format(db_size_mb) }} MB</h5>
+                            </div>
+                        </div>
+                        <div class="col-4">
+                            <div class="p-2 border rounded">
+                                <small>Available</small>
+                                <h5 class="mt-1">{{ "%.1f"|format(1024 - db_size_mb) }} MB</h5>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="alert alert-{{ 'success' if db_size_mb < 500 else 'warning' }} mt-3">
+                        <small>
+                            <i class="fas fa-{{ 'check-circle' if db_size_mb < 500 else 'exclamation-triangle' }} me-1"></i>
+                            {% if db_size_mb < 300 %}
+                            Database size is excellent. You have plenty of space.
+                            {% elif db_size_mb < 700 %}
+                            Database size is acceptable. Monitor regularly.
+                            {% elif db_size_mb < 900 %}
+                            Warning: Database is getting large. Consider cleanup.
+                            {% else %}
+                            Critical: Database is almost full! Cleanup required.
+                            {% endif %}
+                        </small>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <div class="col-md-6">
+            <div class="card shadow-sm">
+                <div class="card-header bg-success text-white">
+                    <h5 class="mb-0"><i class="fas fa-chart-pie me-2"></i>User Distribution</h5>
+                </div>
+                <div class="card-body">
+                    <div class="row text-center mb-3">
+                        <div class="col-4">
+                            <div class="p-2">
+                                <div class="circle-chart" data-percent="{{ (trial_users/total_users*100) if total_users > 0 else 0 }}" 
+                                     data-color="#ffc107">
+                                    <span class="percent"></span>
+                                </div>
+                                <small class="d-block mt-2">Trial</small>
+                            </div>
+                        </div>
+                        <div class="col-4">
+                            <div class="p-2">
+                                <div class="circle-chart" data-percent="{{ (paid_users/total_users*100) if total_users > 0 else 0 }}" 
+                                     data-color="#198754">
+                                    <span class="percent"></span>
+                                </div>
+                                <small class="d-block mt-2">Paid</small>
+                            </div>
+                        </div>
+                        <div class="col-4">
+                            <div class="p-2">
+                                <div class="circle-chart" data-percent="{{ (overdue_users/total_users*100) if total_users > 0 else 0 }}" 
+                                     data-color="#dc3545">
+                                    <span class="percent"></span>
+                                </div>
+                                <small class="d-block mt-2">Overdue</small>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <table class="table table-sm">
+                        <tbody>
+                            <tr>
+                                <td><span class="badge bg-warning">Trial</span></td>
+                                <td>{{ trial_users }} users</td>
+                                <td>{{ "%.1f"|format((trial_users/total_users*100) if total_users > 0 else 0) }}%</td>
+                            </tr>
+                            <tr>
+                                <td><span class="badge bg-success">Paid</span></td>
+                                <td>{{ paid_users }} users</td>
+                                <td>{{ "%.1f"|format((paid_users/total_users*100) if total_users > 0 else 0) }}%</td>
+                            </tr>
+                            <tr>
+                                <td><span class="badge bg-danger">Overdue</span></td>
+                                <td>{{ overdue_users }} users</td>
+                                <td>{{ "%.1f"|format((overdue_users/total_users*100) if total_users > 0 else 0) }}%</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Performance Metrics -->
+    <div class="card shadow-sm mb-4">
+        <div class="card-header bg-info text-white">
+            <h5 class="mb-0"><i class="fas fa-tachometer-alt me-2"></i>Performance Metrics</h5>
+        </div>
+        <div class="card-body">
+            <div class="row">
+                <div class="col-md-3">
+                    <div class="text-center p-3 border rounded bg-light">
+                        <h3>{{ total_conversions }}</h3>
+                        <p class="mb-0">Total Conversions</p>
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <div class="text-center p-3 border rounded bg-light">
+                        <h3>{{ total_points }}</h3>
+                        <p class="mb-0">Points Converted</p>
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <div class="text-center p-3 border rounded bg-light">
+                        <h3>{{ "%.1f"|format(average_conversion_time) if average_conversion_time else 0 }}</h3>
+                        <p class="mb-0">Avg. Conv. Time (s)</p>
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <div class="text-center p-3 border rounded bg-light">
+                        <h3>{{ "%.1f"|format(uptime_percentage) if uptime_percentage else 99.9 }}%</h3>
+                        <p class="mb-0">Uptime</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- System Actions -->
+    <div class="card shadow-sm">
+        <div class="card-header bg-warning text-dark">
+            <h5 class="mb-0"><i class="fas fa-cogs me-2"></i>System Maintenance</h5>
+        </div>
+        <div class="card-body">
+            <div class="row g-3">
+                <div class="col-md-4">
+                    <form method="POST" action="{{ url_for('admin_cleanup_old') }}">
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                        <div class="card border-primary h-100">
+                            <div class="card-body">
+                                <h6 class="card-title">Cleanup Old Records</h6>
+                                <p class="card-text small">Remove conversion records older than 90 days to free up database space.</p>
+                                <button type="submit" class="btn btn-outline-primary w-100">
+                                    <i class="fas fa-trash-alt me-2"></i>Run Cleanup
+                                </button>
+                            </div>
+                        </div>
+                    </form>
+                </div>
+                
+                <div class="col-md-4">
+                    <form method="POST" action="{{ url_for('admin_send_reminders') }}">
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                        <div class="card border-success h-100">
+                            <div class="card-body">
+                                <h6 class="card-title">Send Payment Reminders</h6>
+                                <p class="card-text small">Send automated payment reminders to users with expiring trials.</p>
+                                <button type="submit" class="btn btn-outline-success w-100">
+                                    <i class="fas fa-bell me-2"></i>Send Reminders
+                                </button>
+                            </div>
+                        </div>
+                    </form>
+                </div>
+                
+                <div class="col-md-4">
+                    <a href="{{ url_for('health_check') }}" target="_blank" class="card border-info text-decoration-none h-100">
+                        <div class="card-body">
+                            <h6 class="card-title">Health Check API</h6>
+                            <p class="card-text small">Check system health via API endpoint (for Fly.io monitoring).</p>
+                            <div class="btn btn-outline-info w-100">
+                                <i class="fas fa-heartbeat me-2"></i>Check Health
+                            </div>
+                        </div>
+                    </a>
+                </div>
+            </div>
+            
+            <div class="alert alert-info mt-4">
+                <h6><i class="fas fa-info-circle me-2"></i>Fly.io Free Tier Notes</h6>
+                <ul class="mb-0">
+                    <li><strong>Database:</strong> 1 GB PostgreSQL limit</li>
+                    <li><strong>Memory:</strong> 256 MB RAM shared</li>
+                    <li><strong>CPU:</strong> Shared vCPU - optimize queries</li>
+                    <li><strong>Requests:</strong> 100 requests/minute limit</li>
+                    <li><strong>Monitoring:</strong> Use /health endpoint</li>
+                </ul>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+.circle-chart {
+    width: 80px;
+    height: 80px;
+    margin: 0 auto;
+    position: relative;
+    border-radius: 50%;
+    background: conic-gradient(
+        var(--chart-color) calc(var(--percentage) * 1%),
+        #e9ecef calc(var(--percentage) * 1%)
+    );
+}
+.circle-chart::before {
+    content: '';
+    position: absolute;
+    width: 60px;
+    height: 60px;
+    background: white;
+    border-radius: 50%;
+    top: 10px;
+    left: 10px;
+}
+.circle-chart .percent {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    font-weight: bold;
+    font-size: 16px;
+}
+.progress-bar { font-weight: bold; }
+</style>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    // Update circle charts
+    document.querySelectorAll('.circle-chart').forEach(chart => {
+        const percent = chart.getAttribute('data-percent');
+        const color = chart.getAttribute('data-color');
+        chart.style.setProperty('--percentage', percent);
+        chart.style.setProperty('--chart-color', color);
+        chart.querySelector('.percent').textContent = Math.round(percent) + '%';
+    });
+});
+</script>
+{% endblock %}

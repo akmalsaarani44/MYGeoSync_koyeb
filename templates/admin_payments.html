@@ -1,0 +1,265 @@
+{% extends "base.html" %}
+
+{% block title %}Payment Verification - Admin{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <h2 class="mb-4">Payment Verification</h2>
+    
+    <!-- Stats Cards -->
+    <div class="row mb-4">
+        <div class="col-md-3">
+            <div class="card bg-primary text-white">
+                <div class="card-body">
+                    <h5 class="card-title">Pending</h5>
+                    <h3>{{ pending_payments|length }}</h3>
+                    <p class="card-text">Payments to verify</p>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card bg-success text-white">
+                <div class="card-body">
+                    <h5 class="card-title">Verified</h5>
+                    <h3>{{ verified_payments|length }}</h3>
+                    <p class="card-text">Total verified</p>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card bg-info text-white">
+                <div class="card-body">
+                    <h5 class="card-title">Monthly Revenue</h5>
+                    <h3>RM{% set monthly = namespace(total=0) %}{% for p in verified_payments if p.amount == 100 %}{% set monthly.total = monthly.total + p.amount %}{% endfor %}{{ monthly.total }}</h3>
+                    <p class="card-text">This month</p>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card bg-warning text-dark">
+                <div class="card-body">
+                    <h5 class="card-title">Yearly Revenue</h5>
+                    <h3>RM{% set yearly = namespace(total=0) %}{% for p in verified_payments if p.amount == 1000 %}{% set yearly.total = yearly.total + p.amount %}{% endfor %}{{ yearly.total }}</h3>
+                    <p class="card-text">Total yearly</p>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Pending Payments Section -->
+    <div class="card shadow-sm mb-4">
+        <div class="card-header bg-warning text-dark">
+            <h5 class="mb-0"><i class="fas fa-clock me-2"></i>Pending Payments ({{ pending_payments|length }})</h5>
+        </div>
+        <div class="card-body">
+            {% if pending_payments %}
+            <div class="table-responsive">
+                <table class="table table-striped">
+                    <thead>
+                        <tr>
+                            <th>User</th>
+                            <th>Amount</th>
+                            <th>Receipt No</th>
+                            <th>Payment Date</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for payment in pending_payments %}
+                        <tr>
+                            <td>
+                                <strong>{{ payment.user.email }}</strong><br>
+                                <small>{{ payment.user.full_name }}</small>
+                            </td>
+                            <td>
+                                <span class="badge bg-{{ 'success' if payment.amount == 1000 else 'primary' }}">
+                                    RM{{ payment.amount }}
+                                </span><br>
+                                <small>{{ 'Yearly' if payment.amount == 1000 else 'Monthly' }}</small>
+                            </td>
+                            <td>
+                                <code>{{ payment.receipt_number }}</code>
+                            </td>
+                            <td>{{ payment.payment_date.strftime('%Y-%m-%d %H:%M') }}</td>
+                            <td>
+                                <button type="button" class="btn btn-sm btn-success" data-bs-toggle="modal" data-bs-target="#verifyModal{{ payment.id }}">
+                                    <i class="fas fa-check me-1"></i>Verify
+                                </button>
+                                <button type="button" class="btn btn-sm btn-danger" data-bs-toggle="modal" data-bs-target="#rejectModal{{ payment.id }}">
+                                    <i class="fas fa-times me-1"></i>Reject
+                                </button>
+                            </td>
+                        </tr>
+                        
+                        <!-- Verify Modal -->
+                        <div class="modal fade" id="verifyModal{{ payment.id }}" tabindex="-1">
+                            <div class="modal-dialog">
+                                <div class="modal-content">
+                                    <div class="modal-header">
+                                        <h5 class="modal-title">Verify Payment</h5>
+                                        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                                    </div>
+                                    <form method="POST" action="{{ url_for('admin_verify_payment', payment_id=payment.id) }}">
+                                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                        <div class="modal-body">
+                                            <p><strong>User:</strong> {{ payment.user.email }}</p>
+                                            <p><strong>Amount:</strong> RM{{ payment.amount }}</p>
+                                            <p><strong>Receipt No:</strong> {{ payment.receipt_number }}</p>
+                                            <p><strong>Payment Date:</strong> {{ payment.payment_date.strftime('%Y-%m-%d') }}</p>
+                                            
+                                            <div class="mb-3">
+                                                <label class="form-label">Admin Notes (Optional)</label>
+                                                <textarea class="form-control" name="admin_notes" rows="3" placeholder="Add any notes about this verification..."></textarea>
+                                            </div>
+                                            
+                                            <div class="alert alert-info">
+                                                <small>
+                                                    <i class="fas fa-info-circle me-1"></i>
+                                                    This will:
+                                                    <ul class="mb-0 mt-1">
+                                                        <li>Mark payment as verified</li>
+                                                        <li>Extend user subscription</li>
+                                                        <li>Send confirmation email</li>
+                                                        <li>Activate user account</li>
+                                                    </ul>
+                                                </small>
+                                            </div>
+                                        </div>
+                                        <div class="modal-footer">
+                                            <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                                            <button type="submit" class="btn btn-success">Verify Payment</button>
+                                        </div>
+                                    </form>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <!-- Reject Modal -->
+                        <div class="modal fade" id="rejectModal{{ payment.id }}" tabindex="-1">
+                            <div class="modal-dialog">
+                                <div class="modal-content">
+                                    <div class="modal-header bg-danger text-white">
+                                        <h5 class="modal-title">Reject Payment</h5>
+                                        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                                    </div>
+                                    <form method="POST" action="{{ url_for('admin_delete_payment', payment_id=payment.id) }}">
+                                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                        <div class="modal-body">
+                                            <p>Are you sure you want to reject this payment?</p>
+                                            <p><strong>User:</strong> {{ payment.user.email }}</p>
+                                            <p><strong>Amount:</strong> RM{{ payment.amount }}</p>
+                                            <p><strong>Receipt:</strong> {{ payment.receipt_number }}</p>
+                                            
+                                            <div class="mb-3">
+                                                <label class="form-label">Rejection Reason</label>
+                                                <textarea class="form-control" name="rejection_reason" rows="3" placeholder="Why is this payment being rejected?" required></textarea>
+                                            </div>
+                                        </div>
+                                        <div class="modal-footer">
+                                            <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                                            <button type="submit" class="btn btn-danger">Reject Payment</button>
+                                        </div>
+                                    </form>
+                                </div>
+                            </div>
+                        </div>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            {% else %}
+            <div class="text-center py-4">
+                <i class="fas fa-check-circle fa-3x text-success mb-3"></i>
+                <h5>No Pending Payments</h5>
+                <p class="text-muted">All payments have been verified.</p>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+    
+    <!-- Verified Payments Section -->
+    <div class="card shadow-sm">
+        <div class="card-header bg-success text-white">
+            <h5 class="mb-0"><i class="fas fa-check-circle me-2"></i>Verified Payments (Last 50)</h5>
+        </div>
+        <div class="card-body">
+            {% if verified_payments %}
+            <div class="table-responsive">
+                <table class="table table-striped">
+                    <thead>
+                        <tr>
+                            <th>User</th>
+                            <th>Amount</th>
+                            <th>Receipt No</th>
+                            <th>Payment Date</th>
+                            <th>Verified By</th>
+                            <th>Verified Date</th>
+                            <th>Status</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for payment in verified_payments %}
+                        <tr>
+                            <td>{{ payment.user.email }}</td>
+                            <td>
+                                <span class="badge bg-{{ 'success' if payment.amount == 1000 else 'primary' }}">
+                                    RM{{ payment.amount }}
+                                </span>
+                            </td>
+                            <td><code>{{ payment.receipt_number }}</code></td>
+                            <td>{{ payment.payment_date.strftime('%Y-%m-%d') }}</td>
+                            <td><small>Admin</small></td>
+                            <td>{{ payment.verified_date.strftime('%Y-%m-%d') if payment.verified_date else 'N/A' }}</td>
+                            <td>
+                                <span class="badge bg-success">Verified</span>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            {% else %}
+            <div class="text-center py-4">
+                <i class="fas fa-money-check-alt fa-3x text-muted mb-3"></i>
+                <h5>No Verified Payments</h5>
+                <p class="text-muted">Verified payments will appear here.</p>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+    
+    <!-- Quick Actions -->
+    <div class="card shadow-sm mt-4">
+        <div class="card-header bg-info text-white">
+            <h5 class="mb-0"><i class="fas fa-bolt me-2"></i>Quick Actions</h5>
+        </div>
+        <div class="card-body">
+            <div class="row g-2">
+                <div class="col-md-4">
+                    <a href="{{ url_for('admin_dashboard') }}" class="btn btn-outline-primary w-100">
+                        <i class="fas fa-tachometer-alt me-2"></i>Dashboard
+                    </a>
+                </div>
+                <div class="col-md-4">
+                    <a href="{{ url_for('admin_users') }}" class="btn btn-outline-success w-100">
+                        <i class="fas fa-users me-2"></i>Manage Users
+                    </a>
+                </div>
+                <div class="col-md-4">
+                    <a href="{{ url_for('admin_health') }}" class="btn btn-outline-warning w-100">
+                        <i class="fas fa-heartbeat me-2"></i>System Health
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+.badge.bg-success { background-color: #198754 !important; }
+.badge.bg-primary { background-color: #0d6efd !important; }
+.table th { background-color: #f8f9fa; }
+.modal-backdrop { z-index: 1040; }
+.modal { z-index: 1050; }
+</style>
+{% endblock %}

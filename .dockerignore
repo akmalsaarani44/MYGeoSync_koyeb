@@ -1,0 +1,15 @@
+.env
+.git/
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+.Python
+venv/
+env/
+.venv/
+ENV/
+mygeosync_enhanced.db
+*.log
+instance/
+.DS_Store

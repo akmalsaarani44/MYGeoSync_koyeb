@@ -1,0 +1,590 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="container">
+    <h2 class="my-4">Coordinate Converter</h2>
+    
+    <div class="row">
+        <div class="col-md-8">
+            <div class="card mb-4">
+                <div class="card-body">
+                    <form id="conversionForm" method="post" action="{{ url_for('convert') }}" enctype="multipart/form-data">
+                        <div class="mb-3">
+                            <label for="fileInput" class="form-label">Upload CSV Files</label>
+                            <div class="alert alert-info mb-3">
+                                <i class="fas fa-info-circle me-2"></i>
+                                <strong>CSV File Requirements:</strong> File must contain these exact column headers (case-insensitive):
+                                <ul class="mb-0 mt-1">
+                                    <li><strong>ID</strong> (or PointID, Point, Number)</li>
+                                    <li><strong>Station</strong> (or StationName, Name, PointName)</li>
+                                    <li><strong>X</strong> (or Xcoord)</li>
+                                    <li><strong>Y</strong> (or Ycoord)</li>
+                                </ul>
+                                <a href="{{ url_for('sample_csv') }}" class="btn btn-sm btn-outline-primary mt-2">
+                                    <i class="fas fa-download me-1"></i>Download Sample CSV
+                                </a>
+                            </div>
+                            
+                            <div class="drop-zone" id="dropZone">
+                                <span class="drop-zone__prompt">
+                                    <i class="fas fa-file-csv fa-2x mb-3 text-muted"></i><br>
+                                    Drop CSV files here or click to browse<br>
+                                    <small class="text-muted">Only CSV files accepted</small>
+                                </span>
+                                <!-- CRITICAL: Keep the file input as is, don't replace it -->
+                                <input type="file" name="file" id="fileInput" class="drop-zone__input" multiple 
+                                       accept=".csv,.CSV" required>
+                            </div>
+                            <div id="fileList" class="mt-3"></div>
+                            <div class="mt-2">
+                                <button type="button" class="btn btn-outline-danger btn-sm" id="clearFilesBtn" style="display: none;">
+                                    <i class="fas fa-times me-1"></i>Clear All Files
+                                </button>
+                            </div>
+                        </div>
+
+                        <div class="row mb-3">
+                            <div class="col-md-6">
+                                <div class="form-check form-switch mb-3">
+                                    <input class="form-check-input" type="checkbox" id="showPoints" name="show_points" value="true">
+                                    <label class="form-check-label" for="showPoints">Show Points on Map</label>
+                                </div>
+                                <div class="form-check form-switch mb-3">
+                                    <input class="form-check-input" type="checkbox" id="showLabels" name="show_labels" value="true">
+                                    <label class="form-check-label" for="showLabels">Show Labels</label>
+                                </div>
+                            </div>
+                            <div class="col-md-6">
+                                <label for="lineColor" class="form-label">Boundary Color</label>
+                                <select class="form-select" id="lineColor" name="line_color">
+                                    <option value="ff0000ff">Red</option>
+                                    <option value="ff00ffff">Cyan</option>
+                                    <option value="ffff00ff">Yellow</option>
+                                    <option value="ff00ff00">Green</option>
+                                    <option value="ffff0000">Blue</option>
+                                    <option value="ffff00ff">Magenta</option>
+                                    <option value="ff000080">Orange</option>
+                                    <option value="ff800080">Purple</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <div class="d-grid gap-2 d-md-flex justify-content-md-end">
+                            <button type="submit" class="btn btn-primary" id="convertBtn">
+                                <span id="convertText">Convert Files</span>
+                                <div id="convertSpinner" class="spinner-border spinner-border-sm d-none ms-2" role="status">
+                                    <span class="visually-hidden">Loading...</span>
+                                </div>
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+        
+        <div class="col-md-4">
+            <!-- Quick Links Section -->
+            <div class="card mb-4">
+                <div class="card-header">
+                    <h5 class="mb-0">Quick Links</h5>
+                </div>
+                <div class="card-body">
+                    <div class="row g-3">
+                        <div class="col-md-6">
+                            <a href="https://www.mybis.gov.my/one/discover.php" target="_blank" class="btn btn-outline-primary w-100 mb-2">
+                                <i class="fas fa-database me-2"></i>MYBIS
+                            </a>
+                        </div>
+                        <div class="col-md-6">
+                            <a href="https://pefc.org/find-certified" target="_blank" class="btn btn-outline-success w-100 mb-2">
+                                <i class="fas fa-tree me-2"></i>PEFC
+                            </a>
+                        </div>
+                        <div class="col-md-6">
+                            <a href="https://search.fsc.org/en/" target="_blank" class="btn btn-outline-warning w-100 mb-2">
+                                <i class="fas fa-leaf me-2"></i>FSC
+                            </a>
+                        </div>
+                        <div class="col-md-6">
+                            <a href="https://browser.dataspace.copernicus.eu/" target="_blank" class="btn btn-outline-info w-100 mb-2">
+                                <i class="fas fa-satellite me-2"></i>Copernicus
+                            </a>
+                        </div>
+                        <div class="col-md-6">
+                            <a href="https://www.hutanwatch.com/" target="_blank" class="btn btn-outline-secondary w-100 mb-2">
+                                <i class="fas fa-binoculars me-2"></i>Hutan Watch
+                            </a>
+                        </div>
+                        <div class="col-md-6">
+                            <a href="https://environment.ec.europa.eu/topics/forests/deforestation/regulation-deforestation-free-products_en" target="_blank" class="btn btn-outline-danger w-100 mb-2">
+                                <i class="fas fa-ban me-2"></i>EUDR
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- CSV Format Example -->
+            <div class="card">
+                <div class="card-header">
+                    <h5 class="mb-0">CSV Format Example</h5>
+                </div>
+                <div class="card-body">
+                    <p>Download a sample CSV file to get started:</p>
+                    <a href="{{ url_for('sample_csv') }}" class="btn btn-outline-success w-100 mb-3">
+                        <i class="fas fa-download me-2"></i>Download Sample CSV
+                    </a>
+                    
+                    <div class="table-responsive">
+                        <table class="table table-sm table-bordered">
+                            <thead class="table-light">
+                                <tr>
+                                    <th>ID</th>
+                                    <th>Station</th>
+                                    <th>X</th>
+                                    <th>Y</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr>
+                                    <td>1</td>
+                                    <td>A</td>
+                                    <td>334567.890</td>
+                                    <td>123456.789</td>
+                                </tr>
+                                <tr>
+                                    <td>2</td>
+                                    <td>B</td>
+                                    <td>334568.123</td>
+                                    <td>123457.456</td>
+                                </tr>
+                                <tr>
+                                    <td>3</td>
+                                    <td>C</td>
+                                    <td>334569.789</td>
+                                    <td>123458.123</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                    <small class="text-muted">Your CSV should follow this exact format with the required columns.</small>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+.drop-zone {
+    border: 2px dashed #0d6efd;
+    border-radius: 0.375rem;
+    padding: 3rem 2rem;
+    text-align: center;
+    cursor: pointer;
+    transition: all 0.3s ease;
+    background: #f8f9fa;
+    position: relative;
+}
+.drop-zone:hover {
+    background: #e9ecef;
+    border-color: #0b5ed7;
+}
+.drop-zone--over {
+    background: #d1e7ff;
+    border-color: #0a58ca;
+}
+.drop-zone__prompt {
+    color: #6c757d;
+    font-size: 1.1rem;
+}
+.drop-zone__input {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    opacity: 0;
+    cursor: pointer;
+}
+.file-item {
+    background: #f8f9fa;
+    border: 1px solid #dee2e6;
+    border-radius: 0.375rem;
+    padding: 0.75rem;
+    margin-bottom: 0.5rem;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    transition: background-color 0.2s;
+}
+.file-item:hover {
+    background: #e9ecef;
+}
+.file-item__info {
+    flex-grow: 1;
+}
+.file-item__name {
+    font-weight: 500;
+    margin-bottom: 0.25rem;
+}
+.file-item__size {
+    color: #6c757d;
+    font-size: 0.875rem;
+}
+.file-item__delete {
+    cursor: pointer;
+    color: #dc3545;
+    padding: 0.5rem;
+    border-radius: 0.25rem;
+    transition: background-color 0.2s;
+    margin-left: 1rem;
+}
+.file-item__delete:hover {
+    background: #dc3545;
+    color: white;
+}
+#convertBtn:disabled {
+    cursor: not-allowed;
+    opacity: 0.65;
+}
+</style>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const dropZone = document.getElementById('dropZone');
+    let fileInput = document.getElementById('fileInput');
+    const fileList = document.getElementById('fileList');
+    const form = document.getElementById('conversionForm');
+    const convertBtn = document.getElementById('convertBtn');
+    const convertText = document.getElementById('convertText');
+    const convertSpinner = document.getElementById('convertSpinner');
+    const clearFilesBtn = document.getElementById('clearFilesBtn');
+
+    // Track current files
+    let currentFiles = [];
+    
+    // Simple flash message function for AJAX responses
+    function showFlash(message, type) {
+        // Create a Bootstrap alert
+        const alertDiv = document.createElement('div');
+        alertDiv.className = `alert alert-${type === 'error' ? 'danger' : type === 'warning' ? 'warning' : 'success'} alert-dismissible fade show`;
+        alertDiv.innerHTML = `
+            ${message}
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        `;
+        
+        // Insert at the top of the container
+        const container = document.querySelector('.container');
+        container.insertBefore(alertDiv, container.firstChild);
+        
+        // Auto remove after 5 seconds
+        setTimeout(() => {
+            if (alertDiv.parentNode) {
+                alertDiv.remove();
+            }
+        }, 5000);
+    }
+
+    // Initialize
+    updateUI();
+
+    // Prevent default drag behaviors
+    ['dragenter', 'dragover', 'dragleave', 'drop'].forEach(eventName => {
+        dropZone.addEventListener(eventName, preventDefaults, false);
+        document.body.addEventListener(eventName, preventDefaults, false);
+    });
+
+    function preventDefaults(e) {
+        e.preventDefault();
+        e.stopPropagation();
+    }
+
+    // Highlight drop zone when item is dragged over it
+    ['dragenter', 'dragover'].forEach(eventName => {
+        dropZone.addEventListener(eventName, highlight, false);
+    });
+
+    ['dragleave', 'drop'].forEach(eventName => {
+        dropZone.addEventListener(eventName, unhighlight, false);
+    });
+
+    function highlight() {
+        dropZone.classList.add('drop-zone--over');
+    }
+
+    function unhighlight() {
+        dropZone.classList.remove('drop-zone--over');
+    }
+
+    // Handle dropped files
+    dropZone.addEventListener('drop', function(e) {
+        const dt = e.dataTransfer;
+        const files = Array.from(dt.files);
+        
+        // Filter only CSV files
+        const csvFiles = files.filter(file => 
+            file.name.toLowerCase().endsWith('.csv')
+        );
+        
+        // Add non-CSV warning
+        if (files.length !== csvFiles.length) {
+            showFlash('Only CSV files are allowed. Non-CSV files were ignored.', 'warning');
+        }
+        
+        if (csvFiles.length > 0) {
+            // Create a new FileList by combining existing and new files
+            const dataTransfer = new DataTransfer();
+            
+            // Add existing files
+            currentFiles.forEach(file => dataTransfer.items.add(file));
+            
+            // Add new files (skip duplicates)
+            csvFiles.forEach(newFile => {
+                if (!currentFiles.some(f => f.name === newFile.name && f.size === newFile.size && f.lastModified === newFile.lastModified)) {
+                    dataTransfer.items.add(newFile);
+                }
+            });
+            
+            // Update the file input
+            fileInput.files = dataTransfer.files;
+            currentFiles = Array.from(fileInput.files);
+            
+            updateUI();
+        }
+    });
+
+    // Handle file input change (browse)
+    fileInput.addEventListener('change', function() {
+        currentFiles = Array.from(this.files);
+        updateUI();
+    });
+
+    // Handle clear files button
+    clearFilesBtn.addEventListener('click', function() {
+        // Clear file input
+        fileInput.value = '';
+        currentFiles = [];
+        updateUI();
+        showFlash('All files cleared', 'info');
+    });
+
+    // Update UI based on current files
+    function updateUI() {
+        updateFileList();
+        updateDropZoneDisplay();
+        
+        // Show/hide clear button
+        clearFilesBtn.style.display = currentFiles.length > 0 ? 'inline-block' : 'none';
+        
+        // Enable/disable convert button
+        convertBtn.disabled = currentFiles.length === 0;
+    }
+
+    function updateDropZoneDisplay() {
+        const prompt = dropZone.querySelector('.drop-zone__prompt');
+        if (prompt) {
+            if (currentFiles.length === 0) {
+                prompt.innerHTML = `
+                    <i class="fas fa-file-csv fa-2x mb-3 text-muted"></i><br>
+                    Drop CSV files here or click to browse<br>
+                    <small class="text-muted">Only CSV files accepted</small>
+                `;
+            } else {
+                const fileCount = currentFiles.length;
+                const totalSize = currentFiles.reduce((acc, file) => acc + file.size, 0);
+                const sizeMB = (totalSize / 1024 / 1024).toFixed(2);
+                
+                if (fileCount === 1) {
+                    prompt.innerHTML = `
+                        <i class="fas fa-file-check fa-2x text-success mb-3"></i>
+                        <h5>1 CSV File Selected</h5>
+                        <p class="text-success mb-1">${currentFiles[0].name}</p>
+                        <small class="text-muted">${sizeMB} MB - Click to change</small>
+                    `;
+                } else {
+                    prompt.innerHTML = `
+                        <i class="fas fa-files fa-2x text-success mb-3"></i>
+                        <h5>${fileCount} CSV Files Selected</h5>
+                        <p class="text-success mb-1">${fileCount} files ready for conversion</p>
+                        <small class="text-muted">${fileCount} files, ${sizeMB} MB total - Click to change</small>
+                    `;
+                }
+            }
+        }
+    }
+
+    function updateFileList() {
+        fileList.innerHTML = '';
+        
+        if (currentFiles.length === 0) {
+            const emptyMsg = document.createElement('div');
+            emptyMsg.className = 'text-muted text-center py-3';
+            emptyMsg.innerHTML = '<i class="fas fa-file-upload me-2"></i>No CSV files selected';
+            fileList.appendChild(emptyMsg);
+            return;
+        }
+        
+        const fileCount = document.createElement('div');
+        fileCount.className = 'text-muted mb-2';
+        fileCount.textContent = `${currentFiles.length} file(s) selected`;
+        fileList.appendChild(fileCount);
+        
+        // Add each file to the list
+        currentFiles.forEach((file, index) => {
+            const fileItem = document.createElement('div');
+            fileItem.className = 'file-item';
+            
+            const fileInfo = document.createElement('div');
+            fileInfo.className = 'file-item__info';
+            
+            const fileName = document.createElement('div');
+            fileName.className = 'file-item__name';
+            fileName.textContent = file.name;
+            
+            const fileSize = document.createElement('div');
+            fileSize.className = 'file-item__size';
+            fileSize.textContent = formatFileSize(file.size);
+            
+            fileInfo.appendChild(fileName);
+            fileInfo.appendChild(fileSize);
+            
+            const removeBtn = document.createElement('div');
+            removeBtn.className = 'file-item__delete';
+            removeBtn.innerHTML = '<i class="fas fa-times"></i>';
+            removeBtn.title = 'Remove file';
+            removeBtn.addEventListener('click', (e) => {
+                e.preventDefault();
+                e.stopPropagation();
+                
+                // Remove file from array
+                currentFiles.splice(index, 1);
+                
+                // Update file input
+                const dataTransfer = new DataTransfer();
+                currentFiles.forEach(file => dataTransfer.items.add(file));
+                fileInput.files = dataTransfer.files;
+                
+                updateUI();
+                showFlash(`Removed: ${file.name}`, 'info');
+            });
+            
+            fileItem.appendChild(fileInfo);
+            fileItem.appendChild(removeBtn);
+            fileList.appendChild(fileItem);
+        });
+    }
+
+    function formatFileSize(bytes) {
+        if (bytes === 0) return '0 Bytes';
+        const k = 1024;
+        const sizes = ['Bytes', 'KB', 'MB', 'GB'];
+        const i = Math.floor(Math.log(bytes) / Math.log(k));
+        return parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + ' ' + sizes[i];
+    }
+
+    // Form submission handler - FIXED: Removed duplicate file appending
+    form.addEventListener('submit', async function(e) {
+        e.preventDefault();
+        
+        // Check if files are selected
+        if (currentFiles.length === 0) {
+            showFlash('Please select at least one CSV file', 'error');
+            return false;
+        }
+        
+        // Show loading state
+        convertBtn.disabled = true;
+        convertText.textContent = 'Converting...';
+        convertSpinner.classList.remove('d-none');
+        
+        try {
+            // Create FormData from the form - it already includes the files
+            const formData = new FormData(form);
+            
+            // IMPORTANT: Don't append files again! FormData(form) already includes them
+            // This was the cause of duplicate outputs
+            
+            const response = await fetch(form.action, {
+                method: 'POST',
+                body: formData
+            });
+            
+            if (response.ok) {
+                // If response is a file download
+                const blob = await response.blob();
+                
+                // Check if blob is actually a ZIP file (or if it's an error)
+                if (blob.size === 0) {
+                    throw new Error('Empty response from server');
+                }
+                
+                const url = window.URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                const contentDisposition = response.headers.get('content-disposition');
+                const fileName = contentDisposition ? 
+                    contentDisposition.split('filename=')[1].replace(/"/g, '') : 'MYGeoSync_Conversion.zip';
+                a.download = fileName;
+                document.body.appendChild(a);
+                a.click();
+                window.URL.revokeObjectURL(url);
+                a.remove();
+                
+                // Clear files after successful conversion
+                fileInput.value = '';
+                currentFiles = [];
+                updateUI();
+                
+                // Show success message
+                showFlash(`Conversion completed successfully! Downloaded: ${fileName}`, 'success');
+            } else {
+                // Handle error response
+                const errorText = await response.text();
+                let errorMessage = 'An error occurred during conversion';
+                try {
+                    // Try to parse as JSON
+                    const errorData = JSON.parse(errorText);
+                    errorMessage = errorData.message || errorData.error || errorMessage;
+                } catch (e) {
+                    // If not JSON, use text directly
+                    if (errorText.includes('<!DOCTYPE html>')) {
+                        errorMessage = 'Server error occurred';
+                    } else if (errorText.trim()) {
+                        errorMessage = errorText;
+                    }
+                }
+                showFlash(errorMessage, 'error');
+            }
+        } catch (error) {
+            console.error('Error:', error);
+            showFlash('An error occurred while processing your request: ' + error.message, 'error');
+        } finally {
+            // Reset button state after a short delay
+            setTimeout(() => {
+                resetButtonState();
+            }, 1000);
+        }
+    });
+
+    // Reset button state function
+    function resetButtonState() {
+        convertBtn.disabled = false;
+        convertText.textContent = 'Convert Files';
+        convertSpinner.classList.add('d-none');
+    }
+
+    // Reset button when page loads (for after download or error)
+    window.addEventListener('load', function() {
+        resetButtonState();
+    });
+
+    // Also reset if user navigates back
+    window.addEventListener('pageshow', function(event) {
+        resetButtonState();
+    });
+
+    // Initial UI setup
+    updateUI();
+});
+</script>
+{% endblock %}

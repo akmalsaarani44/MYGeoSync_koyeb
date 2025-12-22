@@ -1,0 +1,63 @@
+{% extends "base.html" %}
+
+{% block title %}User Management - MYGeoSync{% endblock %}
+
+{% block content %}
+<h2 class="mb-4">User Management</h2>
+
+<div class="card shadow-sm">
+    <div class="card-body">
+        <div class="table-responsive">
+            <table class="table table-striped">
+                <thead>
+                    <tr>
+                        <th>Email</th>
+                        <th>Name</th>
+                        <th>Company</th>
+                        <th>Status</th>
+                        <th>Payment</th>
+                        <th>Expiry</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for user in users %}
+                    <tr>
+                        <td>{{ user.email }}</td>
+                        <td>{{ user.full_name }}</td>
+                        <td>{{ user.company_name }}</td>
+                        <td>
+                            <span class="badge bg-{{ 'success' if user.is_active else 'danger' }}">
+                                {{ 'Active' if user.is_active else 'Inactive' }}
+                            </span>
+                            {% if user.is_admin %}
+                            <span class="badge bg-warning">Admin</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            <span class="badge bg-{{ 'success' if user.payment_status == 'paid' else 'warning' if user.payment_status == 'trial' else 'danger' }}">
+                                {{ user.payment_status|title }}
+                            </span>
+                        </td>
+                        <td>{{ user.subscription_expiry.strftime('%Y-%m-%d') }}</td>
+                        <td>
+                            <form method="POST" action="{{ url_for('admin_mark_paid', user_id=user.id) }}" style="display: inline;">
+                                <button type="submit" class="btn btn-sm btn-success">Mark Paid</button>
+                            </form>
+                            <form method="POST" action="{{ url_for('admin_extend_trial', user_id=user.id) }}" style="display: inline;">
+                                <button type="submit" class="btn btn-sm btn-info">Extend Trial</button>
+                            </form>
+                            <form method="POST" action="{{ url_for('admin_toggle_user', user_id=user.id) }}" style="display: inline;">
+                                <button type="submit" class="btn btn-sm btn-{{ 'danger' if user.is_active else 'success' }}">
+                                    {{ 'Deactivate' if user.is_active else 'Activate' }}
+                                </button>
+                            </form>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,83 @@
+{% extends "base.html" %}
+
+{% block title %}File Manager - MYGeoSync{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h2><i class="fas fa-folder me-2"></i>File Manager</h2>
+    <button type="button" class="btn btn-success" data-bs-toggle="modal" data-bs-target="#uploadModal">
+        <i class="fas fa-upload me-2"></i>Upload Files
+    </button>
+</div>
+
+{% if files %}
+<div class="card shadow-sm">
+    <div class="card-body">
+        <div class="table-responsive">
+            <table class="table table-striped">
+                <thead>
+                    <tr>
+                        <th>Filename</th>
+                        <th>Size</th>
+                        <th>Upload Date</th>
+                        <th>Status</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for file in files %}
+                    <tr>
+                        <td>{{ file.original_filename }}</td>
+                        <td>{{ (file.file_size / 1024)|round(2) }} KB</td>
+                        <td>{{ file.upload_date.strftime('%Y-%m-%d %H:%M') }}</td>
+                        <td>
+                            <span class="badge bg-{{ 'success' if file.is_processed else 'warning' }}">
+                                {{ 'Processed' if file.is_processed else 'Pending' }}
+                            </span>
+                        </td>
+                        <td>
+                            <button class="btn btn-sm btn-outline-primary">Process</button>
+                            <button class="btn btn-sm btn-outline-danger">Delete</button>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+{% else %}
+<div class="text-center py-5">
+    <i class="fas fa-cloud-upload-alt fa-4x text-muted mb-3"></i>
+    <h4 class="text-muted">No Files Uploaded</h4>
+    <p class="text-muted">Upload your coordinate files to get started</p>
+    <button type="button" class="btn btn-success" data-bs-toggle="modal" data-bs-target="#uploadModal">
+        <i class="fas fa-upload me-2"></i>Upload First File
+    </button>
+</div>
+{% endif %}
+
+<!-- Upload Modal -->
+<div class="modal fade" id="uploadModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Upload Files</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <form method="POST" action="{{ url_for('upload_file') }}" enctype="multipart/form-data">
+                    <div class="mb-3">
+                        <label class="form-label">Select Files</label>
+                        <input type="file" class="form-control" name="file" multiple accept=".csv,.txt,.xlsx,.xls,.shp,.dbf,.shx,.prj">
+                        <div class="form-text">
+                            Supported formats: CSV, TXT, Excel, Shapefile
+                        </div>
+                    </div>
+                    <button type="submit" class="btn btn-success w-100">Upload Files</button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

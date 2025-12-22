@@ -1,0 +1,168 @@
+{% extends "base.html" %}
+
+{% block title %}Dashboard - MYGeoSync{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-md-8">
+        <div class="card shadow-sm mb-4">
+            <div class="card-header bg-white">
+                <h5 class="mb-0"><i class="fas fa-tachometer-alt me-2"></i>Dashboard Overview</h5>
+            </div>
+            <div class="card-body">
+                <div class="row">
+                    <div class="col-md-3">
+                        <div class="card stat-card mb-3">
+                            <div class="card-body text-center">
+                                <h6 class="text-muted">Subscription</h6>
+                                <h4 class="text-success">Active</h4>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-3">
+                        <div class="card stat-card mb-3">
+                            <div class="card-body text-center">
+                                <h6 class="text-muted">Days Remaining</h6>
+                                <h4>{{ days_remaining }}</h4>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-3">
+                        <div class="card stat-card mb-3">
+                            <div class="card-body text-center">
+                                <h6 class="text-muted">Total Conversions</h6>
+                                <h4>{{ total_conversions }}</h4>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-3">
+                        <div class="card stat-card mb-3">
+                            <div class="card-body text-center">
+                                <h6 class="text-muted">Points Converted</h6>
+                                <h4>{{ total_points }}</h4>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="d-grid gap-2 mt-4">
+                    <a href="{{ url_for('converter') }}" class="btn btn-success btn-lg">
+                        <i class="fas fa-rocket me-2"></i>Convert Coordinates
+                    </a>
+                </div>
+            </div>
+        </div>
+        
+        {% if recent_conversions %}
+        <div class="card shadow-sm">
+            <div class="card-header bg-white">
+                <h5 class="mb-0"><i class="fas fa-history me-2"></i>Recent Conversions</h5>
+            </div>
+            <div class="card-body">
+                <div class="table-responsive">
+                    <table class="table table-striped">
+                        <thead>
+                            <tr>
+                                <th>Filename</th>
+                                <th>Points</th>
+                                <th>Date</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for conv in recent_conversions %}
+                            <tr>
+                                <td>{{ conv.filename }}</td>
+                                <td>{{ conv.points_converted }}</td>
+                                <td>{{ conv.conversion_date.strftime('%Y-%m-%d %H:%M') }}</td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+        {% endif %}
+    </div>
+    
+    <div class="col-md-4">
+        <div class="card shadow-sm">
+            <div class="card-header bg-white">
+                <h5 class="mb-0"><i class="fas fa-info-circle me-2"></i>Account Info</h5>
+            </div>
+            <div class="card-body">
+                <p><strong>Email:</strong> {{ current_user.email }}</p>
+                <p><strong>Company:</strong> {{ current_user.company_name }}</p>
+                <p><strong>Member Since:</strong> {{ current_user.registration_date.strftime('%Y-%m-%d') }}</p>
+                <p><strong>Subscription Expires:</strong> {{ current_user.subscription_expiry.strftime('%Y-%m-%d') }}</p>
+                <div class="alert alert-info mt-3">
+                    <small>For support, contact: support@mygeosync.com</small>
+                </div>
+            </div>
+        </div>
+
+        <!-- Quick Links Section (Added Back) -->
+        <div class="card shadow-sm mt-4">
+            <div class="card-header bg-white">
+                <h5 class="mb-0"><i class="fas fa-external-link-alt me-2"></i>Quick Links</h5>
+            </div>
+            <div class="card-body">
+                <div class="row g-2">
+                    <div class="col-md-6">
+                        <a href="https://www.mybis.gov.my/one/discover.php" target="_blank" class="btn btn-outline-primary w-100 mb-2">
+                            <i class="fas fa-database me-2"></i>MYBIS
+                        </a>
+                    </div>
+                    <div class="col-md-6">
+                        <a href="https://pefc.org/find-certified" target="_blank" class="btn btn-outline-success w-100 mb-2">
+                            <i class="fas fa-tree me-2"></i>PEFC
+                        </a>
+                    </div>
+                    <div class="col-md-6">
+                        <a href="https://search.fsc.org/en/" target="_blank" class="btn btn-outline-warning w-100 mb-2">
+                            <i class="fas fa-leaf me-2"></i>FSC
+                        </a>
+                    </div>
+                    <div class="col-md-6">
+                        <a href="https://browser.dataspace.copernicus.eu/" target="_blank" class="btn btn-outline-info w-100 mb-2">
+                            <i class="fas fa-satellite me-2"></i>Copernicus
+                        </a>
+                    </div>
+                    <div class="col-md-6">
+                        <a href="https://www.hutanwatch.com/" target="_blank" class="btn btn-outline-secondary w-100 mb-2">
+                            <i class="fas fa-binoculars me-2"></i>Hutan Watch
+                        </a>
+                    </div>
+                    <div class="col-md-6">
+                        <a href="https://environment.ec.europa.eu/topics/forests/deforestation/regulation-deforestation-free-products_en" target="_blank" class="btn btn-outline-danger w-100 mb-2">
+                            <i class="fas fa-ban me-2"></i>EUDR
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Quick Actions -->
+        <div class="card shadow-sm mt-4">
+            <div class="card-header bg-white">
+                <h5 class="mb-0"><i class="fas fa-bolt me-2"></i>Quick Actions</h5>
+            </div>
+            <div class="card-body">
+                <div class="d-grid gap-2">
+                    <a href="{{ url_for('converter') }}" class="btn btn-outline-primary btn-sm">
+                        <i class="fas fa-sync-alt me-1"></i> Convert Coordinates
+                    </a>
+                    <a href="{{ url_for('history') }}" class="btn btn-outline-success btn-sm">
+                        <i class="fas fa-history me-1"></i> Conversion History
+                    </a>
+                    <a href="{{ url_for('account') }}" class="btn btn-outline-info btn-sm">
+                        <i class="fas fa-user me-1"></i> Account Settings
+                    </a>
+                    <a href="{{ url_for('support') }}" class="btn btn-outline-warning btn-sm">
+                        <i class="fas fa-question-circle me-1"></i> Get Support
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
